@@ -16,6 +16,8 @@
 생성하지 않음:
 
 - `payment_webhook`, `outbox_event`, `processed_event`
+  - webhook 행은 원장 조회에 필요하지 않고, 실제 Stripe 이벤트 식별자와 충돌할 수 있다.
+  - `PENDING`/`FAILED` outbox 행은 스케줄러가 Kafka로 발행할 수 있어 생성하지 않는다.
 - 회원 / 상품 / 채팅 / 구매·배송 / 정산 테이블 생성기
 
 ## 실행 환경
@@ -111,7 +113,8 @@ output/.tmp/<datasetId>-*/   # 실패 시 유지. FAILED 마커 포함 가능
 
 - 기본: SQL + CSV 동시 생성
 - `--format sql` 또는 `--format csv`로 선택 가능
-- SQL은 multi-row `INSERT`, AUTO_INCREMENT `id` 미포함
+- SQL은 multi-row `INSERT`, AUTO_INCREMENT `id` 및 generated `active_trade_uuid` 미포함
+- `provider_session_id`를 포함하며 Checkout Session 식별자는 `cs_dummy_` 접두사를 쓴다
 - CSV는 UTF-8, null은 `\N`, 필드는 quoted + `\` escape
 - 상세: `docs/load-guide.md`
 

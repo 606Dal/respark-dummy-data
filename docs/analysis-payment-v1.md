@@ -2,8 +2,9 @@
 
 ## Confirmed sources
 
-- `reference/database/payment-current.sql`
+- `backend-payment/docs/database/payment-current.sql`
 - `backend-payment` domain models and JPA entities
+- Checkout Session columns (`provider_session_id`, generated `active_trade_uuid`)
 - Payment design rules and API notes under `reference/`
 
 ## Generated tables
@@ -13,8 +14,8 @@
 | `payment` | Yes | No `id` column in INSERT |
 | `payment_status_log` | Yes | Chain ends at final payment status |
 | `payment_refund` | Yes | Full refund only, USD only |
-| `payment_webhook` | No | Excluded by approval |
-| `outbox_event` | No | Delivery deferred |
+| `payment_webhook` | No | Historical webhook rows are unnecessary for ledger fixtures and must not collide with live Stripe event ids |
+| `outbox_event` | No | PENDING/FAILED rows would be claimed by the outbox scheduler and publish Kafka events |
 | `processed_event` | No | Out of current payment scope |
 
 ## Logical UUID mapping

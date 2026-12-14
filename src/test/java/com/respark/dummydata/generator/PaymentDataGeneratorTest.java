@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.respark.dummydata.config.GenerationConfig;
 import com.respark.dummydata.config.OutputFormat;
 import com.respark.dummydata.config.PaymentScenarioType;
+import com.respark.dummydata.util.SeededRandom;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -114,6 +115,12 @@ class PaymentDataGeneratorTest {
 			assertTrue(sql.contains(uuid), "sql missing uuid " + uuid);
 		}
 		assertEquals(fromCsv, paymentUuids(result.getDatasetDirectory()));
+		assertTrue(sql.contains("`provider_session_id`"));
+		assertFalse(sql.contains("`active_trade_uuid`"));
+		assertFalse(Files.exists(result.getDatasetDirectory().resolve("sql").resolve("04_payment_webhook.sql")));
+		assertFalse(Files.exists(result.getDatasetDirectory().resolve("sql").resolve("outbox_event.sql")));
+		assertTrue(Files.isRegularFile(
+				result.getDatasetDirectory().resolve("mapping").resolve("trade_payment_bindings.csv")));
 	}
 
 	@Test

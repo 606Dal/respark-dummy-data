@@ -20,6 +20,12 @@ These are deferred because schemas may still change or delivery design is not fi
 
 ## Schema alignment
 
-INSERT statements omit AUTO_INCREMENT `id`.
+INSERT statements omit AUTO_INCREMENT `id` and generated `active_trade_uuid`.
+
+`provider_session_id` is written for Checkout Session compatibility.
 
 `version`, `created_at`, and `updated_at` are written explicitly for reproducible timelines.
+
+Logical trade/payment UUIDs are not written into purchase `trade.payment_uuid`. Mapping file `trade_payment_bindings.csv` records the payment UUID that purchase would currently hold for later integration.
+
+Payment amount is generated independently. Matching `productPriceAmount + deliveryFeeAmount` requires purchase dummy data that this generator does not create.

@@ -19,7 +19,7 @@ public final class ConsistencyValidator {
 
 	private static final Set<PaymentStatus> BLOCKING = EnumSet.of(
 			PaymentStatus.READY, PaymentStatus.PROCESSING, PaymentStatus.SUCCEEDED, PaymentStatus.REFUNDED);
-	private static final BigDecimal MIN_AMOUNT = new BigDecimal("0.01");
+	private static final BigDecimal MIN_AMOUNT = new BigDecimal("0.50");
 	private static final BigDecimal MAX_AMOUNT = new BigDecimal("1000000.00");
 
 	private ConsistencyValidator() {
@@ -30,6 +30,7 @@ public final class ConsistencyValidator {
 		Set<String> paymentUuids = new HashSet<>();
 		Set<String> idempotencyKeys = new HashSet<>();
 		Set<String> intentIds = new HashSet<>();
+		Set<String> sessionIds = new HashSet<>();
 		Map<String, PaymentRecord> paymentsByUuid = new HashMap<>();
 
 		if (bundle.getBuyerUuid().equals(bundle.getSellerUuid())) {
@@ -46,6 +47,15 @@ public final class ConsistencyValidator {
 			}
 			if (payment.getProviderIntentId() != null && !intentIds.add(payment.getProviderIntentId())) {
 				errors.add("duplicate provider_intent_id " + payment.getProviderIntentId());
+			}
+			if (payment.getProviderSessionId() != null && !sessionIds.add(payment.getProviderSessionId())) {
+				errors.add("duplicate provider_session_id " + payment.getProviderSessionId());
+			}
+			if (payment.getIdempotencyKey() != null && payment.getIdempotencyKey().length() > 120) {
+				errors.add("idempotency_key longer than 120 for " + payment.getPaymentUuid());
+			}
+			if (!"STRIPE".equals(payment.getProviderName())) {
+				errors.add("provider_name must be STRIPE");
 			}
 			if (!"USD".equals(payment.getCurrencyCode())) {
 				errors.add("currency must be USD");
@@ -83,16 +93,25 @@ public final class ConsistencyValidator {
 	private static void validatePaymentTimestamps(PaymentRecord payment, List<String> errors) {
 		switch (payment.getStatus()) {
 			case READY -> {
+				if (payment.getProviderSessionId() != null) {
+					errors.add("READY payment must not have provider_session_id");
+				}
 				if (payment.getProviderIntentId() != null) {
 					errors.add("READY payment must not have provider_intent_id");
+				}
+				if (payment.getProviderChargeId() != null) {
+					errors.add("READY payment must not have provider_charge_id");
 				}
 				if (payment.getApprovedAt() != null || payment.getFailedAt() != null || payment.getCanceledAt() != null) {
 					errors.add("READY payment must not have terminal timestamps");
 				}
 			}
 			case PROCESSING -> {
-				if (payment.getProviderIntentId() == null) {
-					errors.add("PROCESSING payment requires provider_intent_id");
+				if (payment.getProviderSessionId() == null) {
+					errors.add("PROCESSING payment requires provider_session_id");
+				}
+				if (payment.getProviderChargeId() != null) {
+					errors.add("PROCESSING payment must not have provider_charge_id");
 				}
 				if (payment.getApprovedAt() != null || payment.getFailedAt() != null || payment.getCanceledAt() != null) {
 					errors.add("PROCESSING payment must not have terminal timestamps");
@@ -102,18 +121,39 @@ public final class ConsistencyValidator {
 				if (payment.getApprovedAt() == null) {
 					errors.add(payment.getStatus() + " payment requires approved_at");
 				}
+				if (payment.getProviderSessionId() == null) {
+					errors.add(payment.getStatus() + " payment requires provider_session_id");
+				}
+				if (payment.getProviderIntentId() == null) {
+					errors.add(payment.getStatus() + " payment requires provider_intent_id");
+				}
 				if (payment.getProviderChargeId() == null) {
 					errors.add(payment.getStatus() + " payment requires provider_charge_id");
+				}
+				if (payment.getFailedAt() != null || payment.getCanceledAt() != null) {
+					errors.add(payment.getStatus() + " payment must not have failed_at or canceled_at");
 				}
 			}
 			case FAILED -> {
 				if (payment.getFailedAt() == null) {
 					errors.add("FAILED payment requires failed_at");
 				}
+				if (payment.getApprovedAt() != null || payment.getCanceledAt() != null) {
+					errors.add("FAILED payment must not have approved_at or canceled_at");
+				}
+				if (payment.getProviderChargeId() != null) {
+					errors.add("FAILED payment must not have provider_charge_id");
+				}
 			}
 			case CANCELED -> {
 				if (payment.getCanceledAt() == null) {
 					errors.add("CANCELED payment requires canceled_at");
+				}
+				if (payment.getApprovedAt() != null || payment.getFailedAt() != null) {
+					errors.add("CANCELED payment must not have approved_at or failed_at");
+				}
+				if (payment.getProviderChargeId() != null) {
+					errors.add("CANCELED payment must not have provider_charge_id");
 				}
 			}
 			default -> {
@@ -220,6 +260,21 @@ public final class ConsistencyValidator {
 				} else if (refund.getCompletedAt().isBefore(refund.getCreatedAt())) {
 					errors.add("refund completed_at before created_at");
 				}
+				if (refund.getProviderRefundId() == null) {
+					errors.add("SUCCEEDED refund requires provider_refund_id");
+				}
+			}
+			if (refund.getStatus() == RefundStatus.READY && refund.getProviderRefundId() != null) {
+				errors.add("READY refund must not have provider_refund_id");
+			}
+			if (refund.getStatus() == RefundStatus.PROCESSING && refund.getProviderRefundId() == null) {
+				errors.add("PROCESSING refund requires provider_refund_id");
+			}
+			if (refund.getStatus() != RefundStatus.SUCCEEDED && refund.getCompletedAt() != null) {
+				errors.add("non-SUCCEEDED refund must not have completed_at");
+			}
+			if (refund.getIdempotencyKey() != null && refund.getIdempotencyKey().length() > 120) {
+				errors.add("refund idempotency_key longer than 120");
 			}
 			byPayment.computeIfAbsent(refund.getPaymentUuid(), key -> new ArrayList<>()).add(refund);
 		}

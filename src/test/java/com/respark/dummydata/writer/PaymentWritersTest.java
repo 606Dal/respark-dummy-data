@@ -54,6 +54,8 @@ class PaymentWritersTest {
 		String sql = Files.readString(sqlDir.resolve("01_payment.sql"));
 		assertTrue(sql.contains("INSERT INTO `payment`"));
 		assertFalse(sql.contains("`id`"));
+		assertTrue(sql.contains("`provider_session_id`"));
+		assertFalse(sql.contains("`active_trade_uuid`"));
 		assertTrue(sql.contains("Used, \\\"camera\\\"") || sql.contains("Used, \"camera\""));
 
 		String csv = Files.readString(csvDir.resolve("payment.csv"));

@@ -71,6 +71,10 @@ public final class SeededRandom {
 		return nextUuid(namespace).toString();
 	}
 
+	public String nextProviderSessionId() {
+		return deterministicProviderId("cs");
+	}
+
 	public String nextProviderIntentId() {
 		return deterministicProviderId("pi");
 	}

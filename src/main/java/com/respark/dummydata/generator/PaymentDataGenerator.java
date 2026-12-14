@@ -145,6 +145,13 @@ public final class PaymentDataGenerator {
 						bundle.getProductUuid(),
 						bundle.getScenarioType().name());
 
+				var bound = selectBoundPayment(bundle.getPayments());
+				mapping.writeTradePaymentBinding(
+						bundle.getTradeUuid(),
+						bound.getPaymentUuid(),
+						bound.getStatus().name(),
+						bound.getAmount().toPlainString());
+
 				for (var payment : bundle.getPayments()) {
 					writers.writePayment(payment);
 					mapping.writePayment(payment.getPaymentUuid(), payment.getTradeUuid(), payment.getStatus().name());
@@ -195,6 +202,22 @@ public final class PaymentDataGenerator {
 			Files.writeString(datasetDir.resolve("SUCCESS"), "ok\n");
 			return result;
 		}
+	}
+
+	static com.respark.dummydata.model.PaymentRecord selectBoundPayment(
+			java.util.List<com.respark.dummydata.model.PaymentRecord> payments) {
+		com.respark.dummydata.model.PaymentRecord blocking = null;
+		for (var payment : payments) {
+			switch (payment.getStatus()) {
+				case READY, PROCESSING, SUCCEEDED, REFUNDED -> blocking = payment;
+				default -> {
+				}
+			}
+		}
+		if (blocking != null) {
+			return blocking;
+		}
+		return payments.get(payments.size() - 1);
 	}
 
 	/**

@@ -86,6 +86,34 @@ class PaymentScenarioBuilderTest {
 	}
 
 	@Test
+	void processingUsesCheckoutSessionWithoutIntent() {
+		TradeBundle bundle = build(PaymentScenarioType.PROCESSING);
+		var payment = bundle.getPayments().get(0);
+		assertEquals(PaymentStatus.PROCESSING, payment.getStatus());
+		assertTrue(payment.getProviderSessionId() != null && payment.getProviderSessionId().startsWith("cs_dummy_"));
+		assertEquals(null, payment.getProviderIntentId());
+		assertEquals(null, payment.getProviderChargeId());
+	}
+
+	@Test
+	void succeededRequiresSessionIntentAndCharge() {
+		TradeBundle bundle = build(PaymentScenarioType.SUCCEEDED_NO_REFUND);
+		var payment = bundle.getPayments().get(0);
+		assertTrue(payment.getProviderSessionId().startsWith("cs_dummy_"));
+		assertTrue(payment.getProviderIntentId().startsWith("pi_dummy_"));
+		assertTrue(payment.getProviderChargeId().startsWith("ch_dummy_"));
+	}
+
+	@Test
+	void readyHasNoProviderIdentifiers() {
+		TradeBundle bundle = build(PaymentScenarioType.READY);
+		var payment = bundle.getPayments().get(0);
+		assertEquals(null, payment.getProviderSessionId());
+		assertEquals(null, payment.getProviderIntentId());
+		assertEquals(null, payment.getProviderChargeId());
+	}
+
+	@Test
 	void statusLogTimesMatchPaymentFields() {
 		TradeBundle bundle = build(PaymentScenarioType.SUCCEEDED_NO_REFUND);
 		var payment = bundle.getPayments().get(0);

@@ -14,6 +14,7 @@ public final class PaymentRecord {
 	private final PaymentMethod methodCode;
 	private final PaymentStatus status;
 	private final String providerName;
+	private final String providerSessionId;
 	private final String providerIntentId;
 	private final String providerChargeId;
 	private final String productNameSnapshot;
@@ -40,6 +41,7 @@ public final class PaymentRecord {
 		this.methodCode = builder.methodCode;
 		this.status = builder.status;
 		this.providerName = builder.providerName;
+		this.providerSessionId = builder.providerSessionId;
 		this.providerIntentId = builder.providerIntentId;
 		this.providerChargeId = builder.providerChargeId;
 		this.productNameSnapshot = builder.productNameSnapshot;
@@ -95,6 +97,10 @@ public final class PaymentRecord {
 
 	public String getProviderName() {
 		return providerName;
+	}
+
+	public String getProviderSessionId() {
+		return providerSessionId;
 	}
 
 	public String getProviderIntentId() {
@@ -167,6 +173,7 @@ public final class PaymentRecord {
 		private PaymentMethod methodCode = PaymentMethod.CARD;
 		private PaymentStatus status;
 		private String providerName = "STRIPE";
+		private String providerSessionId;
 		private String providerIntentId;
 		private String providerChargeId;
 		private String productNameSnapshot;
@@ -225,6 +232,11 @@ public final class PaymentRecord {
 
 		public Builder providerName(String providerName) {
 			this.providerName = providerName;
+			return this;
+		}
+
+		public Builder providerSessionId(String providerSessionId) {
+			this.providerSessionId = providerSessionId;
 			return this;
 		}
 

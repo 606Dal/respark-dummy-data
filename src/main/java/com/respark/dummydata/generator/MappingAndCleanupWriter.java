@@ -23,6 +23,7 @@ public final class MappingAndCleanupWriter implements Closeable {
 	private final BufferedWriter payments;
 	private final BufferedWriter refunds;
 	private final BufferedWriter statusLogPayments;
+	private final BufferedWriter tradePaymentBindings;
 	private final Path cleanupDir;
 	private final int cleanupBatchSize;
 
@@ -45,6 +46,8 @@ public final class MappingAndCleanupWriter implements Closeable {
 		this.refunds = Files.newBufferedWriter(mappingDir.resolve("refunds.csv"), StandardCharsets.UTF_8);
 		this.statusLogPayments =
 				Files.newBufferedWriter(mappingDir.resolve("status_log_payment_uuids.csv"), StandardCharsets.UTF_8);
+		this.tradePaymentBindings =
+				Files.newBufferedWriter(mappingDir.resolve("trade_payment_bindings.csv"), StandardCharsets.UTF_8);
 
 		buyers.write("buyer_uuid\n");
 		sellers.write("seller_uuid\n");
@@ -53,6 +56,7 @@ public final class MappingAndCleanupWriter implements Closeable {
 		payments.write("payment_uuid,trade_uuid,status\n");
 		refunds.write("refund_uuid,payment_uuid,status\n");
 		statusLogPayments.write("payment_uuid\n");
+		tradePaymentBindings.write("trade_uuid,payment_uuid,payment_status,amount\n");
 
 		try (BufferedWriter readme = Files.newBufferedWriter(cleanupDir.resolve("README.txt"), StandardCharsets.UTF_8)) {
 			readme.write("Run delete scripts in order:\n");
@@ -92,6 +96,18 @@ public final class MappingAndCleanupWriter implements Closeable {
 		trades.write(',');
 		trades.write(scenario);
 		trades.write('\n');
+	}
+
+	public void writeTradePaymentBinding(
+			String tradeUuid, String paymentUuid, String paymentStatus, String amount) throws IOException {
+		tradePaymentBindings.write(tradeUuid);
+		tradePaymentBindings.write(',');
+		tradePaymentBindings.write(paymentUuid);
+		tradePaymentBindings.write(',');
+		tradePaymentBindings.write(paymentStatus);
+		tradePaymentBindings.write(',');
+		tradePaymentBindings.write(amount);
+		tradePaymentBindings.write('\n');
 	}
 
 	public void writePayment(String paymentUuid, String tradeUuid, String status) throws IOException {
@@ -180,5 +196,6 @@ public final class MappingAndCleanupWriter implements Closeable {
 		payments.close();
 		refunds.close();
 		statusLogPayments.close();
+		tradePaymentBindings.close();
 	}
 }

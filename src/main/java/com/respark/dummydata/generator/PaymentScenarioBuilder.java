@@ -21,7 +21,7 @@ import net.datafaker.Faker;
  */
 public final class PaymentScenarioBuilder {
 
-	private static final int MIN_CENTS = 100; // $1.00
+	private static final int MIN_CENTS = 50; // Stripe USD minimum $0.50; generator still starts at $1.00
 	private static final int MAX_CENTS = 100_000_000; // $1,000,000.00
 
 	private final SeededRandom random;
@@ -150,7 +150,7 @@ public final class PaymentScenarioBuilder {
 				PaymentStatus.READY,
 				PaymentStatus.PROCESSING,
 				PaymentChangeSource.SYSTEM,
-				"Provider intent attached",
+				"Checkout session attached",
 				processingAt));
 		if (finalStatus == PaymentStatus.PROCESSING) {
 			return transitions;
@@ -186,10 +186,12 @@ public final class PaymentScenarioBuilder {
 		Instant canceledAt = findTime(transitions, PaymentStatus.CANCELED);
 
 		Instant termsAgreedAt = timeline.plusMinutes(createdAt.minusSeconds(300), 1, 10);
-		String intentId = finalStatus == PaymentStatus.READY ? null : random.nextProviderIntentId();
-		String chargeId = (finalStatus == PaymentStatus.SUCCEEDED || finalStatus == PaymentStatus.REFUNDED)
-				? random.nextProviderChargeId()
-				: null;
+		// Checkout Session 연결 시 READY → PROCESSING. Intent는 승인 Webhook에서만 붙는다.
+		boolean reachedProcessing = finalStatus != PaymentStatus.READY;
+		String sessionId = reachedProcessing ? random.nextProviderSessionId() : null;
+		boolean approved = finalStatus == PaymentStatus.SUCCEEDED || finalStatus == PaymentStatus.REFUNDED;
+		String intentId = approved ? random.nextProviderIntentId() : null;
+		String chargeId = approved ? random.nextProviderChargeId() : null;
 
 		long version = switch (finalStatus) {
 			case READY -> 0L;
@@ -208,6 +210,7 @@ public final class PaymentScenarioBuilder {
 				.methodCode(method)
 				.status(finalStatus)
 				.providerName("STRIPE")
+				.providerSessionId(sessionId)
 				.providerIntentId(intentId)
 				.providerChargeId(chargeId)
 				.productNameSnapshot(truncate(productName, 100))
@@ -285,6 +288,7 @@ public final class PaymentScenarioBuilder {
 				.methodCode(original.getMethodCode())
 				.status(PaymentStatus.REFUNDED)
 				.providerName(original.getProviderName())
+				.providerSessionId(original.getProviderSessionId())
 				.providerIntentId(original.getProviderIntentId())
 				.providerChargeId(original.getProviderChargeId())
 				.productNameSnapshot(original.getProductNameSnapshot())

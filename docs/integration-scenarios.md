@@ -6,6 +6,8 @@ Payment dummy data is for payment-service local/query/batch checks.
 
 Logical buyer/product/trade UUIDs are **not** synchronized with other service databases.
 
+`mapping/trade_payment_bindings.csv` records the payment UUID that purchase `trade.payment_uuid` would hold for each generated trade. It is a mapping aid only and does not insert purchase rows.
+
 ## Future cross-service use
 
 After member / product / purchase schemas are confirmed:

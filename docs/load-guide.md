@@ -33,12 +33,15 @@ ESCAPED BY '\\'
 LINES TERMINATED BY '\n'
 IGNORE 1 LINES
 (payment_uuid, trade_uuid, buyer_uuid, product_uuid, amount, currency_code, method_code, status,
- provider_name, provider_intent_id, provider_charge_id, product_name_snapshot, terms_code, terms_version,
+ provider_name, provider_session_id, provider_intent_id, provider_charge_id, product_name_snapshot, terms_code, terms_version,
  terms_agreed_at, idempotency_key, approved_at, failed_at, canceled_at, failure_code, failure_reason,
  version, created_at, updated_at);
 ```
 
 Use the same `FIELDS` / `ESCAPED BY '\\'` options for `payment_status_log.csv` and `payment_refund.csv`.
+
+Do not load `active_trade_uuid`. MySQL computes that generated column from `status` and `trade_uuid`.
+Do not load `payment_webhook` or `outbox_event` from this generator. Pending outbox rows would be published by the payment scheduler.
 
 ## Safety
 

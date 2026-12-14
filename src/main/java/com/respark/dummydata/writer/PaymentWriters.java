@@ -25,6 +25,7 @@ public final class PaymentWriters implements Closeable {
 			"`method_code`",
 			"`status`",
 			"`provider_name`",
+			"`provider_session_id`",
 			"`provider_intent_id`",
 			"`provider_charge_id`",
 			"`product_name_snapshot`",
@@ -126,7 +127,7 @@ public final class PaymentWriters implements Closeable {
 		if (csv) {
 			paymentCsv = new CsvTableWriter<>(
 					csvDir.resolve("payment.csv"),
-					"payment_uuid,trade_uuid,buyer_uuid,product_uuid,amount,currency_code,method_code,status,provider_name,provider_intent_id,provider_charge_id,product_name_snapshot,terms_code,terms_version,terms_agreed_at,idempotency_key,approved_at,failed_at,canceled_at,failure_code,failure_reason,version,created_at,updated_at",
+					"payment_uuid,trade_uuid,buyer_uuid,product_uuid,amount,currency_code,method_code,status,provider_name,provider_session_id,provider_intent_id,provider_charge_id,product_name_snapshot,terms_code,terms_version,terms_agreed_at,idempotency_key,approved_at,failed_at,canceled_at,failure_code,failure_reason,version,created_at,updated_at",
 					PaymentWriters::paymentCsvRow);
 			statusLogCsv = new CsvTableWriter<>(
 					csvDir.resolve("payment_status_log.csv"),
@@ -224,6 +225,7 @@ public final class PaymentWriters implements Closeable {
 				SqlEscaper.quote(r.getMethodCode().name()),
 				SqlEscaper.quote(r.getStatus().name()),
 				SqlEscaper.quote(r.getProviderName()),
+				SqlEscaper.quoteNullable(r.getProviderSessionId()),
 				SqlEscaper.quoteNullable(r.getProviderIntentId()),
 				SqlEscaper.quoteNullable(r.getProviderChargeId()),
 				SqlEscaper.quote(r.getProductNameSnapshot()),
@@ -281,6 +283,7 @@ public final class PaymentWriters implements Closeable {
 				CsvEscaper.field(r.getMethodCode().name()),
 				CsvEscaper.field(r.getStatus().name()),
 				CsvEscaper.field(r.getProviderName()),
+				CsvEscaper.nullable(r.getProviderSessionId()),
 				CsvEscaper.nullable(r.getProviderIntentId()),
 				CsvEscaper.nullable(r.getProviderChargeId()),
 				CsvEscaper.field(r.getProductNameSnapshot()),
